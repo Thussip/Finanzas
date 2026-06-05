@@ -340,7 +340,7 @@ const fmtK = v => v>=1000000 ? '$'+(v/1000000).toFixed(1)+'M' : v>=1000 ? '$'+Ma
 
 // ─── CONFIG GOOGLE SHEETS ────────────────────────────────────────────────
 // El usuario pega aquí su Script URL y Sheet ID
-let CFG = JSON.parse(localStorage.getItem('finanzas_cfg') || '{}');
+let CFG = { scriptUrl: "https://script.google.com/macros/s/AKfycbxX9iIFttE_sSUnRm1o3cLVDgswCTUQTtUOEzn5NZNdwJMu0OGPYw7dpJvUi_Im4Ybz/exec" };
 // CFG.scriptUrl  → URL del Google Apps Script desplegado
 // CFG.sheetId    → ID del Google Sheet (de la URL)
 
