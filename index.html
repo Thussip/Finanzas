@@ -312,22 +312,49 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 
   <!-- PROYECCION -->
   <div class="sec" id="sec-proyeccion">
+    <!-- Alerta liberación -->
+    <div id="proj-alerta" style="margin-bottom:12px"></div>
+
+    <!-- Métricas -->
     <div class="mg" id="proj-mg" style="grid-template-columns:1fr 1fr"></div>
+
+    <!-- Gráfico proyección con deudas -->
     <div class="card card-pad">
       <div class="ch">
-        <div class="ct"><i class="ti ti-chart-line"></i>Evolución</div>
+        <div class="ct"><i class="ti ti-chart-line"></i>Proyección de gastos fijos</div>
         <div class="leg">
-          <div class="li"><div class="ld" style="background:var(--ac)"></div>Balance</div>
-          <div class="li"><div class="ld" style="background:var(--red)"></div>Gastos</div>
+          <div class="li"><div class="ld" style="background:var(--ac)"></div>Sueldo</div>
+          <div class="li"><div class="ld" style="background:var(--red)"></div>Gastos fijos</div>
+          <div class="li"><div class="ld" style="background:var(--green)"></div>Libre</div>
         </div>
       </div>
-      <div class="cw" style="height:190px"><canvas id="c-proj" role="img" aria-label="Proyección"></canvas></div>
+      <div class="cw" style="height:210px"><canvas id="c-proj" role="img" aria-label="Proyección"></canvas></div>
     </div>
+
+    <!-- Gastos fijos / deudas -->
+    <div class="card" style="padding:0">
+      <div style="padding:13px 15px 10px;display:flex;align-items:center;justify-content:space-between">
+        <div class="ct"><i class="ti ti-repeat"></i>Gastos fijos y deudas</div>
+        <button onclick="openNuevaDeuda()" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--ac);font-weight:600;display:flex;align-items:center;gap:4px"><i class="ti ti-plus" style="font-size:13px"></i>Agregar</button>
+      </div>
+      <div id="deudas-list"></div>
+      <div style="padding:10px 15px;border-top:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.4px">Total mensual fijo</span>
+        <span style="font-size:18px;font-weight:700;color:var(--red)" id="deudas-total">$0</span>
+      </div>
+    </div>
+
+    <!-- Finiquito calculado -->
     <div class="card card-pad">
-      <div class="ct" style="margin-bottom:4px"><i class="ti ti-briefcase"></i>Finiquito y liquidación</div>
-      <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Estimación según datos del Excel</p>
+      <div class="ch" style="margin-bottom:8px">
+        <div class="ct"><i class="ti ti-briefcase"></i>Finiquito</div>
+        <button onclick="openFiniqConfig()" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--text3);font-weight:600;display:flex;align-items:center;gap:3px"><i class="ti ti-settings" style="font-size:13px"></i>Configurar</button>
+      </div>
+      <p style="font-size:11.5px;color:var(--text3);margin-bottom:12px;line-height:1.5">Cálculo según Código del Trabajo Chile. Toca Configurar para ajustar datos.</p>
       <div id="finiq-rows"></div>
     </div>
+
+    <!-- Metas -->
     <div class="card card-pad">
       <div class="ch">
         <div class="ct"><i class="ti ti-target"></i>Metas</div>
@@ -372,6 +399,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
       <div class="form-row"><label>Año</label><select id="f-year"></select></div>
     </div>
     <div class="form-row"><label>Sueldo</label><input type="number" id="f-sueldo" placeholder="957353"></div>
+    <div class="form-row"><label>Ahorro / Ingreso extra</label><input type="number" id="f-ahorro" placeholder="0"></div>
     <div class="slabel">Gastos por categoría</div>
     <div id="f-cats"></div>
     <div style="display:flex;gap:8px;margin-top:14px">
@@ -429,6 +457,82 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
     <div class="swatches" id="color-swatches"></div>
     <div class="form-row" style="margin-top:14px"><label>O elige un color personalizado</label><input type="color" id="custom-color" style="height:48px;padding:4px"></div>
     <button class="btn btn-p" style="margin-top:8px" onclick="saveColor()"><i class="ti ti-check"></i>Aplicar color</button>
+  </div>
+</div>
+
+<!-- MODAL: DEUDA / GASTO FIJO -->
+<div class="overlay" id="modal-deuda" onclick="co(event,'modal-deuda')">
+  <div class="modal">
+    <div class="mtitle"><span id="modal-deuda-t">Nuevo gasto fijo</span><button class="mclose" onclick="cm('modal-deuda')"><i class="ti ti-x"></i></button></div>
+    <p style="font-size:13px;color:var(--text3);margin-bottom:14px;line-height:1.6">Agrega una deuda o gasto recurrente con fecha de término. El gráfico mostrará cuándo se libera ese dinero.</p>
+    <div class="form-row"><label>Nombre</label><input type="text" id="fd-nombre" placeholder="Ej: Préstamo BCI, CMR, Arriendo…"></div>
+    <div class="form-2">
+      <div class="form-row"><label>Monto mensual</label><input type="number" id="fd-monto" placeholder="50000"></div>
+      <div class="form-row"><label>Color</label><input type="color" id="fd-color" value="#E24B4A" style="height:42px;padding:3px"></div>
+    </div>
+    <div class="form-row"><label>Tipo</label>
+      <select id="fd-tipo">
+        <option value="deuda">💳 Deuda (tiene fecha de término)</option>
+        <option value="fijo">🔁 Gasto fijo recurrente (sin fin)</option>
+      </select>
+    </div>
+    <div id="fd-fecha-wrap">
+      <div class="form-2">
+        <div class="form-row"><label>Mes inicio</label><select id="fd-mes-i"></select></div>
+        <div class="form-row"><label>Año inicio</label><select id="fd-year-i"></select></div>
+      </div>
+      <div class="form-2">
+        <div class="form-row"><label>Mes término</label><select id="fd-mes-f"></select></div>
+        <div class="form-row"><label>Año término</label><select id="fd-year-f"></select></div>
+      </div>
+    </div>
+    <div id="fd-fijo-wrap" style="display:none">
+      <div class="form-2">
+        <div class="form-row"><label>Mes inicio</label><select id="fd-mes-fi"></select></div>
+        <div class="form-row"><label>Año inicio</label><select id="fd-year-fi"></select></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-g" style="flex:1" onclick="cm('modal-deuda')">Cancelar</button>
+      <button class="btn btn-p" style="flex:2" onclick="saveDeuda()"><i class="ti ti-check"></i>Guardar</button>
+    </div>
+    <div id="fd-del" style="margin-top:8px;display:none">
+      <button class="btn btn-d" onclick="delDeuda()"><i class="ti ti-trash"></i>Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: FINIQUITO CONFIG -->
+<div class="overlay" id="modal-finiq" onclick="co(event,'modal-finiq')">
+  <div class="modal">
+    <div class="mtitle">Configurar finiquito<button class="mclose" onclick="cm('modal-finiq')"><i class="ti ti-x"></i></button></div>
+    <div class="form-row"><label>Fecha de ingreso</label><input type="date" id="fq-ingreso" value="2023-09-06"></div>
+    <div class="form-row"><label>Sueldo base bruto ($)</label><input type="number" id="fq-sueldo" placeholder="757353"></div>
+    <div class="form-row"><label>Causal de término</label>
+      <select id="fq-causal">
+        <option value="161">Art. 161 — Necesidades de la empresa</option>
+        <option value="159">Art. 159 N°3 — Mutuo acuerdo</option>
+        <option value="renuncia">Renuncia voluntaria</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Períodos de vacaciones ya tomados</label><input type="number" id="fq-vac-tom" value="2" min="0"></div>
+    <div class="form-row"><label>Gratificación mensual incluida en sueldo</label>
+      <select id="fq-grat">
+        <option value="si">Sí, incluida en el sueldo</option>
+        <option value="no">No, se paga aparte (25% utilidades)</option>
+      </select>
+    </div>
+    <div class="form-row"><label>¿Tiene AFC (Seguro de Cesantía)?</label>
+      <select id="fq-afc">
+        <option value="si">Sí</option>
+        <option value="no">No</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Saldo AFC acumulado ($) — ver en afc.cl</label><input type="number" id="fq-afc-saldo" placeholder="0"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-g" style="flex:1" onclick="cm('modal-finiq')">Cancelar</button>
+      <button class="btn btn-p" style="flex:2" onclick="saveFiniqConfig()"><i class="ti ti-calculator"></i>Calcular</button>
+    </div>
   </div>
 </div>
 
@@ -523,6 +627,23 @@ const EXCEL={
     {id:'2027-11',mes:10,year:2027,sueldo:957353,cats:{universidad:0,cmr:0,plan:22980,tempo:0,internet:14990,luz:5000,agua:10000,prestamo:0,kat:0,bancoestado:0,papa:0,reloj:0,gastosvars:0}},
     {id:'2027-12',mes:11,year:2027,sueldo:957353,cats:{universidad:0,cmr:0,plan:22980,tempo:0,internet:14990,luz:5000,agua:10000,prestamo:0,kat:0,bancoestado:0,papa:0,reloj:0,gastosvars:0}},
   ],
+  finiq:{
+    ingreso:'2023-09-06',
+    sueldo:757353,
+    causal:'161',
+    vacTomados:2,
+    gratIncluida:'si',
+    tieneAfc:'si',
+    afcSaldo:1703815,
+  },
+  deudas:[
+    {id:'d1',nombre:'Préstamo',monto:50000,tipo:'deuda',mesI:1,yearI:2025,mesF:5,yearF:2027,color:'#E24B4A'},
+    {id:'d2',nombre:'CMR Falabella',monto:168000,tipo:'deuda',mesI:1,yearI:2025,mesF:5,yearF:2026,color:'#1aaa55'},
+    {id:'d3',nombre:'Tarjeta Banco Estado',monto:210000,tipo:'deuda',mesI:10,yearI:2025,mesF:9,yearF:2026,color:'#1a5cad'},
+    {id:'d4',nombre:'Universidad',monto:127375,tipo:'deuda',mesI:1,yearI:2025,mesF:8,yearF:2025,color:'#16a34a'},
+    {id:'d5',nombre:'Plan celular',monto:22980,tipo:'fijo',mesI:1,yearI:2025,mesF:0,yearF:0,color:'#9333ea'},
+    {id:'d6',nombre:'Internet',monto:14990,tipo:'fijo',mesI:1,yearI:2025,mesF:0,yearF:0,color:'#0891b2'},
+  ],
   goals:[
     {id:'g1',name:'Saldar CMR Falabella',target:470000,current:470000,done:true,sub:'✓ Liquidada Jun 2026'},
     {id:'g2',name:'Saldar Tarjeta Banco Estado',target:250819,current:250819,done:true,sub:'✓ Cerrada'},
@@ -542,6 +663,8 @@ function saveColor2(c){localStorage.setItem('fin_color',c);}
 let ST=loadLocal()||JSON.parse(JSON.stringify(EXCEL));
 if(!ST.cuentas)ST.cuentas=JSON.parse(JSON.stringify(EXCEL.cuentas));
 if(!ST.goals)ST.goals=JSON.parse(JSON.stringify(EXCEL.goals));
+if(!ST.deudas)ST.deudas=JSON.parse(JSON.stringify(EXCEL.deudas));
+if(!ST.finiq)ST.finiq=JSON.parse(JSON.stringify(EXCEL.finiq));
 
 let tab='resumen',etab_i=0,selId=null,editMesId=null,editMetaId=null,syncing=false;
 let charts={};
@@ -589,7 +712,7 @@ let toastT;
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
 
 // ── COMPUTE ───────────────────────────────────────────────────────────────
-function comp(m){const g=Object.values(m.cats||{}).reduce((a,v)=>a+(+v||0),0);return{g,b:(m.sueldo||0)-g};}
+function comp(m){const g=Object.values(m.cats||{}).reduce((a,v)=>a+(+v||0),0);const ah=m.ahorro||0;return{g,ah,b:(m.sueldo||0)+ah-g};}
 
 // ── NAV ───────────────────────────────────────────────────────────────────
 function setTab(t){
@@ -769,10 +892,12 @@ function renderMesData(m){
   const bc=pct===100?'var(--green)':pct>50?'var(--amber)':'var(--red)';
 
   // Strip
+  const ah=m.ahorro||0;
   document.getElementById('mstrip').innerHTML=`
     <div class="msc"><div class="msc-l">Sueldo</div><div class="msc-v cb">${fmtK(s)}</div></div>
+    ${ah>0?`<div class="msc"><div class="msc-l">Ahorro extra</div><div class="msc-v ca">+${fmtK(ah)}</div></div>`:''}
     <div class="msc"><div class="msc-l">Gastos</div><div class="msc-v cr">${fmtK(g)}</div></div>
-    <div class="msc"><div class="msc-l">Balance</div><div class="msc-v ${pos?'cg':'cr'}">${pos?'+':''}${fmtK(b)}</div></div>`;
+    <div class="msc"><div class="msc-l">Balance</div><div class="msc-v ${pos?'cg':'cr'}">${pos?'+':''}${fmtK(b)}</div></div>`.replace(/,/g,'');
 
   // Progreso
   document.getElementById('pay-lbl').textContent=pct===100?'✅ Todo pagado':pc+'/'+tc+' pagados';
@@ -782,7 +907,12 @@ function renderMesData(m){
   document.getElementById('pay-bar').style.background=bc;
 
   // Lista
-  document.getElementById('pay-list').innerHTML=acs
+  const ahorroRow=ah>0?`<div class="pay-item" style="background:var(--amber-bg)">
+    <div class="pay-ico" style="background:var(--amber-bg)"><i class="ti ti-piggy-bank" style="color:var(--amber);font-size:15px"></i></div>
+    <div class="pay-info"><div class="pay-nm" style="color:var(--amber)">Ahorro / Ingreso extra</div><div class="pay-st" style="color:var(--amber)">Se suma al balance</div></div>
+    <span class="pay-amt" style="color:var(--amber)">+${fmt(ah)}</span>
+  </div>`:'';
+  document.getElementById('pay-list').innerHTML=ahorroRow+acs
     .sort((a,b2)=>(m.paid[a[0]]?1:0)-(m.paid[b2[0]]?1:0)||b2[1]-a[1])
     .map(([k,v])=>{
       const cat=ST.categories.find(c=>c.id===k)||{name:k,icon:'ti-tag',color:'#888'};
@@ -821,10 +951,11 @@ function editCurMonth(){
 }
 function copyMonth(){
   const m=ST.months.find(x=>x.id===selId);if(!m)return;
-  const {g,b}=comp(m);
   const cats=Object.entries(m.cats||{}).filter(([k,v])=>(+v)>0)
     .map(([k,v])=>{const c=ST.categories.find(x=>x.id===k)||{name:k};return`  ${c.name}: ${fmt(+v)}`;}).join('\n');
-  const txt=`📊 ${MN[m.mes]} ${m.year}\nSueldo: ${fmt(m.sueldo||0)}\nGastos: ${fmt(g)}\n${cats}\nBalance: ${b>=0?'+':''}${fmt(b)}`;
+  const {g,b,ah}=comp(m);
+  const ahorroLine=ah>0?`\nAhorro extra: +${fmt(ah)}`:'';
+  const txt=`📊 ${MN[m.mes]} ${m.year}\nSueldo: ${fmt(m.sueldo||0)}${ahorroLine}\nGastos: ${fmt(g)}\n${cats}\nBalance: ${b>=0?'+':''}${fmt(b)}`;
   navigator.clipboard?.writeText(txt).then(()=>toast('✓ Copiado')).catch(()=>toast('No se pudo copiar'));
 }
 
@@ -852,33 +983,371 @@ function renderCategorias(){
 }
 
 // ── PROYECCION ────────────────────────────────────────────────────────────
+function idToYM(id){const p=id.split('-');return{yr:+p[0],mn:+p[1]-1};}
+function ymToId(yr,mn){return yr+'-'+String(mn+1).padStart(2,'0');}
+function deudaActivaEn(d,yr,mn){
+  const startOk=yr>d.yearI||(yr===d.yearI&&mn>=d.mesI-1);
+  if(d.tipo==='fijo')return startOk;
+  const endOk=yr<d.yearF||(yr===d.yearF&&mn<=d.mesF-1);
+  return startOk&&endOk;
+}
+function gastosFijosEn(yr,mn){
+  return (ST.deudas||[]).reduce((a,d)=>a+(deudaActivaEn(d,yr,mn)?d.monto:0),0);
+}
+
 function renderProyeccion(){
-  const ms=ST.months;if(!ms.length)return;
-  const bv=ms.map(m=>comp(m).b),gv=ms.map(m=>comp(m).g);
-  const lbs=ms.map(m=>MN[m.mes].slice(0,3)+' '+(m.year+'').slice(2));
-  const lastB=bv[bv.length-1],maxB=Math.max(...bv),minG=Math.min(...gv.filter(v=>v>0)),avgG=gv.reduce((a,v)=>a+v,0)/gv.length;
+  if(!ST.deudas)ST.deudas=[];
   const acHex=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#2563EB';
+
+  // Generar meses desde el primero registrado hasta 24 meses adelante
+  const now=new Date();
+  const firstM=ST.months.length?ST.months[0]:null;
+  const startYr=firstM?firstM.year:now.getFullYear();
+  const startMn=firstM?firstM.mes:now.getMonth();
+  const endYr=now.getFullYear()+2;
+  const endMn=11;
+
+  const labels=[],sueldos=[],gastosFijos=[],libres=[],realBals=[];
+  let yr=startYr,mn=startMn;
+  const avgSueldo=ST.months.length?ST.months.slice(-3).reduce((a,m)=>a+(m.sueldo||0),0)/Math.min(3,ST.months.length):957353;
+
+  while(yr<endYr||(yr===endYr&&mn<=endMn)){
+    const id=ymToId(yr,mn);
+    const m=ST.months.find(x=>x.id===id);
+    const s=m?m.sueldo||avgSueldo:avgSueldo;
+    const gf=gastosFijosEn(yr,mn);
+    const libre=s-gf;
+    labels.push(MN[mn].slice(0,3)+' '+(yr+'').slice(2));
+    sueldos.push(s);
+    gastosFijos.push(gf);
+    libres.push(libre>0?libre:0);
+    if(m)realBals.push(comp(m).b);else realBals.push(null);
+    mn++;if(mn>11){mn=0;yr++;}
+  }
+
+  // Detectar próximas liberaciones
+  const liberaciones=[];
+  (ST.deudas||[]).filter(d=>d.tipo==='deuda').forEach(d=>{
+    const fId=ymToId(d.yearF,d.mesF-1);
+    const fDate=new Date(d.yearF,d.mesF-1,1);
+    if(fDate>=now) liberaciones.push({nombre:d.nombre,monto:d.monto,fecha:MN[d.mesF-1]+' '+d.yearF,color:d.color});
+  });
+  const totalFijo=(ST.deudas||[]).filter(d=>deudaActivaEn(d,now.getFullYear(),now.getMonth())).reduce((a,d)=>a+d.monto,0);
+  document.getElementById('deudas-total').textContent=fmt(totalFijo);
+
+  // Alerta liberaciones próximas
+  document.getElementById('proj-alerta').innerHTML=liberaciones.slice(0,2).map(l=>
+    `<div style="background:var(--green-bg);border-radius:var(--rs);padding:11px 13px;margin-bottom:8px;font-size:13px;color:var(--green);display:flex;align-items:center;gap:8px;border:1px solid var(--green-bg)">
+      <i class="ti ti-circle-check" style="font-size:17px;flex-shrink:0"></i>
+      <span><b>${l.nombre}</b> termina en <b>${l.fecha}</b> — liberás <b>+${fmt(l.monto)}/mes</b></span>
+    </div>`).join('');
+
+  // Métricas
+  const curGf=gastosFijosEn(now.getFullYear(),now.getMonth());
+  const curLibre=avgSueldo-curGf;
+  const ms=ST.months;
+  const lastB=ms.length?comp(ms[ms.length-1]).b:0;
   document.getElementById('proj-mg').innerHTML=`
-    <div class="mc"><div class="mc-l">Balance máximo</div><div class="mc-v cg">${fmtK(maxB)}</div><div class="mc-s">alcanzado</div></div>
-    <div class="mc"><div class="mc-l">Último balance</div><div class="mc-v ${lastB>=0?'cg':'cr'}">${lastB>=0?'+':''}${fmtK(lastB)}</div><div class="mc-s">${lbs[lbs.length-1]}</div></div>
-    <div class="mc"><div class="mc-l">Gasto mínimo</div><div class="mc-v">${fmtK(minG)}</div><div class="mc-s">registrado</div></div>
-    <div class="mc"><div class="mc-l">Gasto promedio</div><div class="mc-v ca">${fmtK(avgG)}</div><div class="mc-s">mensual</div></div>`;
+    <div class="mc"><div class="mc-l">Gastos fijos hoy</div><div class="mc-v cr">${fmtK(curGf)}</div><div class="mc-s">este mes</div></div>
+    <div class="mc"><div class="mc-l">Dinero libre hoy</div><div class="mc-v cg">${fmtK(curLibre)}</div><div class="mc-s">sueldo − fijos</div></div>
+    <div class="mc"><div class="mc-l">Último balance</div><div class="mc-v ${lastB>=0?'cg':'cr'}">${lastB>=0?'+':''}${fmtK(lastB)}</div><div class="mc-s">${ms.length?MN[ms[ms.length-1].mes]+' '+ms[ms.length-1].year:'—'}</div></div>
+    <div class="mc"><div class="mc-l">Deudas activas</div><div class="mc-v ca">${(ST.deudas||[]).filter(d=>d.tipo==='deuda'&&deudaActivaEn(d,now.getFullYear(),now.getMonth())).length}</div><div class="mc-s">en curso</div></div>`;
+
+  // Gráfico
   dc('proj');
-  charts['proj']=new Chart(document.getElementById('c-proj'),{type:'line',data:{labels:lbs,datasets:[
-    {label:'Balance',data:bv,borderColor:acHex,backgroundColor:acHex+'18',fill:true,tension:.3,pointRadius:2},
-    {label:'Gastos',data:gv,borderColor:'#D94F3D',backgroundColor:'transparent',tension:.3,pointRadius:2,borderDash:[5,4]}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:10},maxTicksLimit:5},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:9},maxTicksLimit:10},grid:{display:false}}}}});
-  document.getElementById('finiq-rows').innerHTML=`
-    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border2);font-size:13px"><span style="color:var(--text2)">Sueldo base</span><span style="font-weight:600">$547.353</span></div>
-    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border2);font-size:13px"><span style="color:var(--text2)">Finiquito estimado</span><span style="font-weight:600;color:var(--green)">$2.021.250</span></div>
-    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border2);font-size:13px"><span style="color:var(--text2)">AFC acumulado</span><span style="font-weight:600;color:var(--green)">$1.703.815</span></div>
-    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:2px solid var(--border);font-size:13px"><span style="color:var(--text2)">Préstamo pendiente</span><span style="font-weight:600;color:var(--red)">-$600.000</span></div>
-    <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:14px"><span style="font-weight:700">Total neto</span><span style="font-weight:700;font-size:17px;color:var(--green)">$3.125.065</span></div>
-    <div style="font-size:11px;color:var(--text3)">Remanente mensual: $778.743 · Diario: $29.952</div>`;
+  charts['proj']=new Chart(document.getElementById('c-proj'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Gastos fijos',data:gastosFijos,backgroundColor:'#D94F3D88',borderRadius:3,borderSkipped:false,order:2},
+      {label:'Dinero libre',data:libres,backgroundColor:acHex+'77',borderRadius:3,borderSkipped:false,order:3},
+      {label:'Balance real',data:realBals,type:'line',borderColor:acHex,backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:acHex,tension:.3,order:1,spanGaps:false},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.raw!==null?'$'+Math.round(+ctx.raw).toLocaleString('es-CL'):'—'}`}}},
+      scales:{
+        x:{stacked:true,ticks:{font:{size:9},maxTicksLimit:12},grid:{display:false}},
+        y:{stacked:true,ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:10},maxTicksLimit:5},grid:{color:'rgba(128,128,128,0.1)'}}
+      }
+    }
+  });
+
+  // Lista deudas
+  renderDeudasList();
+  renderFiniquito();
   document.getElementById('goals').innerHTML=ST.goals.map(g=>{
     const pct=Math.min(100,Math.round(g.current/g.target*100)),col=g.done?'var(--green)':pct>70?'var(--amber)':'var(--ac)';
     return `<div class="gr"><div class="gh"><div class="gname"><i class="ti ti-${g.done?'circle-check':'circle-dashed'}" style="color:${g.done?'var(--green)':'var(--text3)'};font-size:16px"></i><span style="color:${g.done?'var(--green)':'var(--text)'}">${g.name}</span></div><span class="gpct" style="color:${col}">${pct}%</span></div><div class="gt"><div class="gf" style="width:${pct}%;background:${col}"></div></div><div style="display:flex;justify-content:space-between;margin-top:3px"><div class="gsub">${g.sub}</div><button onclick="openEditMeta('${g.id}')" style="background:none;border:none;cursor:pointer;color:var(--text3);padding:2px 4px"><i class="ti ti-edit" style="font-size:13px"></i></button></div></div>`;
   }).join('');
+}
+
+// ── FINIQUITO CHILE ──────────────────────────────────────────────────────
+function calcFiniquito(fq, fechaCalculo) {
+  const fecha = fechaCalculo || new Date();
+  const ingreso = new Date(fq.ingreso + 'T00:00:00');
+  const sueldo = fq.sueldo || 0;
+
+  // ── Años y meses trabajados ──────────────────────────────────────────
+  let anios = fecha.getFullYear() - ingreso.getFullYear();
+  let meses = fecha.getMonth() - ingreso.getMonth();
+  let dias  = fecha.getDate()  - ingreso.getDate();
+  if(dias  < 0){ meses--; }
+  if(meses < 0){ anios--; meses += 12; }
+  const totalMeses = anios * 12 + meses + (dias >= 0 ? 0 : 0);
+  const fracAnio   = totalMeses / 12; // años con fracción
+
+  // ── Indemnización por años de servicio (art. 163) ────────────────────
+  // Solo art.161: 1 mes por año, máx 11 años, mínimo 1 mes si > 1 año
+  let indem = 0;
+  const aniosRedondeados = Math.floor(fracAnio);
+  if(fq.causal === '161' && fracAnio >= 1) {
+    const aniosCap = Math.min(aniosRedondeados, 11);
+    indem = sueldo * aniosCap;
+    // fracción de año >= 0.5 → se redondea al año siguiente
+    if((fracAnio - aniosRedondeados) >= 0.5 && aniosCap < 11) {
+      indem = sueldo * (aniosCap + 1);
+    }
+  }
+
+  // ── Aviso previo (art. 161): 30 días o 1 mes sueldo ──────────────────
+  const avisoPrevio = fq.causal === '161' ? sueldo : 0;
+
+  // ── Vacaciones proporcionales ─────────────────────────────────────────
+  // 15 días hábiles por año = 1.25 días hábiles por mes
+  // Días hábiles acumulados en el período actual
+  const inicioAnioPeriodo = new Date(ingreso);
+  inicioAnioPeriodo.setFullYear(ingreso.getFullYear() + Math.floor(fracAnio));
+  let mesesEnPeriodo = (fecha.getFullYear() - inicioAnioPeriodo.getFullYear()) * 12
+    + (fecha.getMonth() - inicioAnioPeriodo.getMonth());
+  if(mesesEnPeriodo < 0) mesesEnPeriodo = totalMeses % 12;
+
+  const diasHabilesAcum = Math.round(mesesEnPeriodo * 1.25);
+  // Restar días ya disfrutados en el período actual
+  const vacPeriodoActual = Math.max(0, fq.vacTomados || 0);
+  // Asumimos que los 2 períodos tomados corresponden a años completos ya usados
+  const diasVacProp = Math.max(0, diasHabilesAcum);
+  // Valor día: sueldo / 30
+  const valorDia = sueldo / 30;
+  const vacProp = Math.round(diasVacProp * valorDia);
+
+  // ── Feriado legal proporcional (si no tomó vac del período) ──────────
+  // Si lleva < 1 año: proporcional. Si > 1 año y no tomó: 15 días.
+  let vacLegal = 0;
+  if(fq.causal !== 'renuncia') {
+    vacLegal = vacProp; // ya calculado arriba
+  } else {
+    // En renuncia igual se pagan las proporcionales
+    vacLegal = vacProp;
+  }
+
+  // ── AFC (Seguro de Cesantía) ──────────────────────────────────────────
+  // Aporte empleador: 2.4% sueldo bruto x meses trabajados
+  const afcEmpleador = fq.tieneAfc === 'si'
+    ? Math.round(sueldo * 0.024 * totalMeses)
+    : 0;
+  // Si usuario ingresó saldo real lo usamos, sino estimamos
+  const afcSaldoReal = fq.afcSaldo || afcEmpleador;
+  // En art.161: recibe fondo de cesantía (cuenta individual)
+  const afcTotal = fq.tieneAfc === 'si' ? afcSaldoReal : 0;
+
+  // ── Gratificación proporcional (si no está en sueldo) ────────────────
+  const grat = fq.gratIncluida === 'no' ? Math.round(sueldo * 0.25 * (meses / 12)) : 0;
+
+  // ── Totales ───────────────────────────────────────────────────────────
+  const subtotalFiniquito = indem + avisoPrevio + vacLegal + grat;
+  const totalBruto = subtotalFiniquito + afcTotal;
+
+  return {
+    anios, meses, totalMeses, fracAnio,
+    sueldo, indem, avisoPrevio,
+    diasVacProp, vacLegal, grat,
+    afcTotal, afcEmpleador,
+    subtotalFiniquito, totalBruto,
+  };
+}
+
+function renderFiniquito() {
+  if(!ST.finiq) return;
+  const r = calcFiniquito(ST.finiq);
+  const fq = ST.finiq;
+
+  const row = (label, val, color, bold, sub) =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border2);font-size:13px">
+      <div><span style="color:var(--text2)">${label}</span>${sub?`<div style="font-size:10px;color:var(--text3);margin-top:1px">${sub}</div>`:''}
+      </div>
+      <span style="font-weight:${bold?700:500};color:${color||'var(--text)'}">${fmt(val)}</span>
+    </div>`;
+
+  const ingreso = new Date(fq.ingreso+'T00:00:00');
+  const hoy = new Date();
+  const mesesStr = r.anios > 0
+    ? `${r.anios} año${r.anios>1?'s':''} ${r.meses > 0 ? r.meses+' mes'+(r.meses>1?'es':''):''}`.trim()
+    : `${r.meses} mes${r.meses>1?'es':''}`;
+
+  document.getElementById('finiq-rows').innerHTML = `
+    <div style="background:var(--surface2);border-radius:var(--rs);padding:10px 12px;margin-bottom:12px;font-size:12px;color:var(--text2);line-height:1.7">
+      📅 Ingreso: <b>${ingreso.toLocaleDateString('es-CL')}</b> · Antigüedad: <b>${mesesStr}</b><br>
+      ⚖️ Causal: <b>${fq.causal==='161'?'Art. 161 — Necesidades empresa':fq.causal==='159'?'Art. 159 N°3 — Mutuo acuerdo':'Renuncia voluntaria'}</b>
+    </div>
+    ${row('Sueldo base', r.sueldo, 'var(--text)', false, 'Base de cálculo')}
+    ${r.indem > 0 ? row('Indemnización por años (art.163)', r.indem, 'var(--green)', false,
+      `${Math.min(Math.floor(r.fracAnio+(r.fracAnio%1>=0.5?1:0)),11)} año${Math.min(Math.floor(r.fracAnio+(r.fracAnio%1>=0.5?1:0)),11)>1?'s':''} × ${fmt(r.sueldo)}`) : ''}
+    ${r.avisoPrevio > 0 ? row('Aviso previo (30 días)', r.avisoPrevio, 'var(--green)', false, 'No se avisó con 30 días de anticipación') : ''}
+    ${r.vacLegal > 0 ? row('Vacaciones proporcionales', r.vacLegal, 'var(--green)', false,
+      `${r.diasVacProp} días hábiles × ${fmt(Math.round(r.sueldo/30))}/día`) : ''}
+    ${r.grat > 0 ? row('Gratificación proporcional', r.grat, 'var(--green)', false, '25% utilidades prorrateado') : ''}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:2px solid var(--border);font-size:13px">
+      <b>Subtotal finiquito</b><b style="color:var(--green)">${fmt(r.subtotalFiniquito)}</b>
+    </div>
+    ${r.afcTotal > 0 ? row('AFC — Fondo cesantía (cuenta individual)', r.afcTotal, 'var(--ac)', false,
+      fq.afcSaldo ? 'Saldo real ingresado' : `Estimado: 2.4% × ${fmt(r.sueldo)} × ${r.totalMeses} meses`) : ''}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:15px;border-top:2px solid var(--border)">
+      <b style="font-size:15px">Total estimado</b>
+      <b style="font-size:20px;color:var(--green)">${fmt(r.totalBruto)}</b>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:2px;line-height:1.6">
+      * Estimación referencial. El monto final depende de liquidaciones, descuentos y negociación.<br>
+      * AFC: retiras tu cuenta individual. Si hay fondo solidario adicional, depende de semanas cotizadas.
+    </div>`;
+}
+
+function openFiniqConfig() {
+  const fq = ST.finiq || {};
+  document.getElementById('fq-ingreso').value = fq.ingreso || '2023-09-06';
+  document.getElementById('fq-sueldo').value = fq.sueldo || '';
+  document.getElementById('fq-causal').value = fq.causal || '161';
+  document.getElementById('fq-vac-tom').value = fq.vacTomados ?? 2;
+  document.getElementById('fq-grat').value = fq.gratIncluida || 'si';
+  document.getElementById('fq-afc').value = fq.tieneAfc || 'si';
+  document.getElementById('fq-afc-saldo').value = fq.afcSaldo || '';
+  document.getElementById('modal-finiq').classList.add('on');
+}
+
+async function saveFiniqConfig() {
+  if(!ST.finiq) ST.finiq = {};
+  ST.finiq.ingreso = document.getElementById('fq-ingreso').value;
+  ST.finiq.sueldo = +document.getElementById('fq-sueldo').value || 0;
+  ST.finiq.causal = document.getElementById('fq-causal').value;
+  ST.finiq.vacTomados = +document.getElementById('fq-vac-tom').value || 0;
+  ST.finiq.gratIncluida = document.getElementById('fq-grat').value;
+  ST.finiq.tieneAfc = document.getElementById('fq-afc').value;
+  ST.finiq.afcSaldo = +document.getElementById('fq-afc-saldo').value || 0;
+  cm('modal-finiq');
+  await syncTo('Finiquito actualizado ✓');
+  renderFiniquito();
+}
+
+// ── DEUDAS ────────────────────────────────────────────────────────────────
+function renderDeudasList(){
+  if(!ST.deudas)ST.deudas=[];
+  const now=new Date();
+  const sorted=[...ST.deudas].sort((a,b)=>{
+    const aA=deudaActivaEn(a,now.getFullYear(),now.getMonth());
+    const bA=deudaActivaEn(b,now.getFullYear(),now.getMonth());
+    return (bA?1:0)-(aA?1:0);
+  });
+  document.getElementById('deudas-list').innerHTML=!sorted.length
+    ?`<div style="padding:14px 15px;font-size:13px;color:var(--text3)">Sin gastos fijos registrados — toca Agregar</div>`
+    :sorted.map(d=>{
+      const activa=deudaActivaEn(d,now.getFullYear(),now.getMonth());
+      const fin=d.tipo==='fijo'?'Recurrente':`Hasta ${MN[d.mesF-1]} ${d.yearF}`;
+      return `<div style="display:flex;align-items:center;gap:11px;padding:11px 15px;border-top:1px solid var(--border2);cursor:pointer" onclick="openEditDeuda('${d.id}')">
+        <div style="width:34px;height:34px;border-radius:10px;background:${d.color}18;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="ti ti-${d.tipo==='fijo'?'repeat':'credit-card'}" style="color:${d.color};font-size:15px"></i>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px">
+            ${d.nombre}
+            ${activa?`<span style="font-size:10px;background:${d.color}18;color:${d.color};padding:2px 7px;border-radius:10px;font-weight:700">Activa</span>`:`<span style="font-size:10px;background:var(--surface2);color:var(--text3);padding:2px 7px;border-radius:10px">Terminada</span>`}
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${fin}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:15px;font-weight:700;color:${activa?'var(--red)':'var(--text3)'}">-${fmt(d.monto)}</div>
+          <div style="font-size:10px;color:var(--text3)">mensual</div>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+let editDeudaId=null;
+function openNuevaDeuda(){
+  editDeudaId=null;
+  document.getElementById('modal-deuda-t').textContent='Nuevo gasto fijo';
+  document.getElementById('fd-del').style.display='none';
+  fillDeudaForm(null);
+  document.getElementById('modal-deuda').classList.add('on');
+}
+function openEditDeuda(id){
+  editDeudaId=id;
+  const d=ST.deudas.find(x=>x.id===id);if(!d)return;
+  document.getElementById('modal-deuda-t').textContent='Editar: '+d.nombre;
+  document.getElementById('fd-del').style.display='block';
+  fillDeudaForm(d);
+  document.getElementById('modal-deuda').classList.add('on');
+}
+function fillDeudaForm(d){
+  const now=new Date();
+  document.getElementById('fd-nombre').value=d?d.nombre:'';
+  document.getElementById('fd-monto').value=d?d.monto:'';
+  document.getElementById('fd-color').value=d?d.color:'#E24B4A';
+  document.getElementById('fd-tipo').value=d?d.tipo:'deuda';
+  toggleDeudaTipo();
+  const yrs=[2024,2025,2026,2027,2028,2029,2030];
+  ['fd-mes-i','fd-mes-f','fd-mes-fi'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=MN.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+  });
+  ['fd-year-i','fd-year-f','fd-year-fi'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=yrs.map(y=>`<option value="${y}">${y}</option>`).join('');
+  });
+  if(d){
+    document.getElementById('fd-mes-i').value=d.mesI;
+    document.getElementById('fd-year-i').value=d.yearI;
+    if(d.tipo==='deuda'){document.getElementById('fd-mes-f').value=d.mesF;document.getElementById('fd-year-f').value=d.yearF;}
+    else{document.getElementById('fd-mes-fi').value=d.mesI;document.getElementById('fd-year-fi').value=d.yearI;}
+  } else {
+    document.getElementById('fd-mes-i').value=now.getMonth()+1;
+    document.getElementById('fd-year-i').value=now.getFullYear();
+    document.getElementById('fd-mes-f').value=now.getMonth()+1;
+    document.getElementById('fd-year-f').value=now.getFullYear()+1;
+    if(document.getElementById('fd-mes-fi'))document.getElementById('fd-mes-fi').value=now.getMonth()+1;
+    if(document.getElementById('fd-year-fi'))document.getElementById('fd-year-fi').value=now.getFullYear();
+  }
+}
+function toggleDeudaTipo(){
+  const tipo=document.getElementById('fd-tipo').value;
+  document.getElementById('fd-fecha-wrap').style.display=tipo==='deuda'?'block':'none';
+  document.getElementById('fd-fijo-wrap').style.display=tipo==='fijo'?'block':'none';
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('fd-tipo')?.addEventListener('change',toggleDeudaTipo);
+});
+async function saveDeuda(){
+  const nombre=document.getElementById('fd-nombre').value.trim();if(!nombre)return;
+  const monto=+document.getElementById('fd-monto').value||0;
+  const color=document.getElementById('fd-color').value;
+  const tipo=document.getElementById('fd-tipo').value;
+  let mesI,yearI,mesF,yearF;
+  if(tipo==='deuda'){
+    mesI=+document.getElementById('fd-mes-i').value;yearI=+document.getElementById('fd-year-i').value;
+    mesF=+document.getElementById('fd-mes-f').value;yearF=+document.getElementById('fd-year-f').value;
+  } else {
+    mesI=+document.getElementById('fd-mes-fi').value;yearI=+document.getElementById('fd-year-fi').value;
+    mesF=0;yearF=0;
+  }
+  if(editDeudaId){const d=ST.deudas.find(x=>x.id===editDeudaId);if(d)Object.assign(d,{nombre,monto,color,tipo,mesI,yearI,mesF,yearF});}
+  else ST.deudas.push({id:'d'+Date.now(),nombre,monto,color,tipo,mesI,yearI,mesF,yearF});
+  cm('modal-deuda');
+  await syncTo('Gasto fijo guardado ✓');
+  if(tab==='proyeccion')renderProyeccion();
+}
+async function delDeuda(){
+  if(!editDeudaId||!confirm('¿Eliminar este gasto fijo?'))return;
+  ST.deudas=ST.deudas.filter(d=>d.id!==editDeudaId);
+  cm('modal-deuda');
+  await syncTo('Eliminado');
+  if(tab==='proyeccion')renderProyeccion();
 }
 
 // ── EDITAR ────────────────────────────────────────────────────────────────
@@ -999,6 +1468,7 @@ function fillMesForm(m,dm,dy){
   document.getElementById('f-mes').innerHTML=MN.map((n,i)=>`<option value="${i}" ${i===dm?'selected':''}>${n}</option>`).join('');
   document.getElementById('f-year').innerHTML=[2024,2025,2026,2027,2028,2029,2030].map(y=>`<option value="${y}" ${y===dy?'selected':''}>${y}</option>`).join('');
   document.getElementById('f-sueldo').value=m?m.sueldo||'':'';
+  document.getElementById('f-ahorro').value=m?m.ahorro||'':'';
   document.getElementById('f-cats').innerHTML=ST.categories.map(c=>`
     <div class="form-row">
       <label style="display:flex;align-items:center;gap:6px">
@@ -1010,10 +1480,11 @@ function fillMesForm(m,dm,dy){
 async function saveMes(){
   const mes=+document.getElementById('f-mes').value,year=+document.getElementById('f-year').value;
   const sueldo=+document.getElementById('f-sueldo').value||0;
+  const ahorro=+document.getElementById('f-ahorro').value||0;
   const cats={};ST.categories.forEach(c=>{cats[c.id]=+document.getElementById('fcat-'+c.id).value||0;});
   const id=year+'-'+String(mes+1).padStart(2,'0');
-  if(editMesId){const idx=ST.months.findIndex(m=>m.id===editMesId);if(idx>=0)ST.months[idx]={...ST.months[idx],id,mes,year,sueldo,cats};}
-  else{if(ST.months.find(m=>m.id===id)){toast('Ese mes ya existe');return;}ST.months.push({id,mes,year,sueldo,cats,paid:{}});ST.months.sort((a,b)=>a.year!==b.year?a.year-b.year:a.mes-b.mes);}
+  if(editMesId){const idx=ST.months.findIndex(m=>m.id===editMesId);if(idx>=0)ST.months[idx]={...ST.months[idx],id,mes,year,sueldo,ahorro,cats};}
+  else{if(ST.months.find(m=>m.id===id)){toast('Ese mes ya existe');return;}ST.months.push({id,mes,year,sueldo,ahorro,cats,paid:{}});ST.months.sort((a,b)=>a.year!==b.year?a.year-b.year:a.mes-b.mes);}
   selId=id;cm('modal-mes');
   await syncTo('Mes guardado ✓');
 }
