@@ -436,7 +436,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
     </div>
     <div class="form-row"><label>Sueldo</label><input type="number" id="f-sueldo" placeholder="957353"></div>
     <div class="form-row"><label>Ahorro / Ingreso extra</label><input type="number" id="f-ahorro" placeholder="0"></div>
-    <div class="slabel">Gastos por categoría</div>
+    <div class="slabel" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Gastos por categoría</span>
+      <span id="f-cats-hint" style="font-size:10px;color:var(--ac);font-weight:600"></span>
+    </div>
     <div id="f-cats"></div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button class="btn btn-g" style="flex:1" onclick="cm('modal-mes')">Cancelar</button>
@@ -493,6 +496,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
     <div class="swatches" id="color-swatches"></div>
     <div class="form-row" style="margin-top:14px"><label>O elige un color personalizado</label><input type="color" id="custom-color" style="height:48px;padding:4px"></div>
     <button class="btn btn-p" style="margin-top:8px" onclick="saveColor()"><i class="ti ti-check"></i>Aplicar color</button>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR ITEM MENSUAL -->
+<div class="overlay" id="modal-item-edit" onclick="co(event,'modal-item-edit')">
+  <div class="modal">
+    <div class="mtitle"><span id="modal-item-t">Editar gasto</span><button class="mclose" onclick="cm('modal-item-edit')"><i class="ti ti-x"></i></button></div>
+    <div id="modal-item-cat-info" style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:10px 12px;background:var(--surface2);border-radius:var(--rs)"></div>
+    <div class="form-row"><label>Monto ($)</label><input type="number" id="item-monto" placeholder="0" min="0"></div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:14px" id="item-deuda-hint"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-g" style="flex:1" onclick="cm('modal-item-edit')">Cancelar</button>
+      <button class="btn btn-p" style="flex:2" onclick="saveItemMonto()"><i class="ti ti-check"></i>Guardar</button>
+    </div>
   </div>
 </div>
 
@@ -1041,14 +1058,14 @@ function renderMesData(m){
     .map(([k,v])=>{
       const cat=ST.categories.find(c=>c.id===k)||{name:k,icon:'ti-tag',color:'#888'};
       const pd=!!m.paid[k];
-      return `<div class="pay-item ${pd?'done':''}">
+      return `<div class="pay-item ${pd?'done':''}" onclick="openItemEdit('${m.id}','${k}')" style="cursor:pointer">
         <div class="pay-ico" style="background:${pd?'var(--surface2)':cat.color+'18'}"><i class="ti ${cat.icon}" style="color:${pd?'var(--text3)':cat.color};font-size:15px"></i></div>
         <div class="pay-info">
           <div class="pay-nm ${pd?'done':''}">${cat.name}</div>
           <div class="pay-st" style="color:${pd?'var(--green)':'var(--amber)'}">${pd?'✓ Pagado':'⏳ Pendiente'}</div>
         </div>
         <span class="pay-amt" style="color:${pd?'var(--text3)':'var(--red)'}">${fmt(+v)}</span>
-        <button class="pay-btn ${pd?'on':'off'}" onclick="togglePaid('${m.id}','${k}')"><i class="ti ti-${pd?'check':'circle'}" style="font-size:14px"></i></button>
+        <i class="ti ti-chevron-right" style="color:var(--text3);font-size:14px;flex-shrink:0"></i>
       </div>`;
     }).join('');
 }
@@ -1059,6 +1076,52 @@ async function togglePaid(mid,cid){
   renderMesData(m);
   await syncTo('Estado actualizado');
 }
+// ── EDICIÓN INLINE POR ÍTEM ──────────────────────────────────────────────
+let _editItemMid=null,_editItemCid=null;
+function openItemEdit(mid,cid){
+  const m=ST.months.find(x=>x.id===mid);if(!m)return;
+  const cat=ST.categories.find(c=>c.id===cid)||{name:cid,icon:'ti-tag',color:'#888'};
+  const pd=!!(m.paid&&m.paid[cid]);
+  const v=m.cats&&m.cats[cid]?+m.cats[cid]:0;
+  _editItemMid=mid;_editItemCid=cid;
+  document.getElementById('modal-item-t').textContent=cat.name;
+  document.getElementById('modal-item-cat-info').innerHTML=`
+    <div style="width:36px;height:36px;border-radius:10px;background:${cat.color}18;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <i class="ti ${cat.icon}" style="color:${cat.color};font-size:16px"></i>
+    </div>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:600">${cat.name}</div>
+      <div style="font-size:11px;color:var(--text3)">${pd?'✓ Pagado':'⏳ Pendiente'}</div>
+    </div>
+    <button onclick="togglePaidFromEdit()" style="padding:7px 12px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;background:${pd?'var(--green-bg)':'var(--surface2)'};color:${pd?'var(--green)':'var(--text2)'}">
+      <i class="ti ti-${pd?'check':'circle'}" style="font-size:13px"></i> ${pd?'Pagado':'Marcar pagado'}
+    </button>`;
+  document.getElementById('item-monto').value=v||'';
+  // Hint desde deudas
+  const parts=mid.split('-'),yr=+parts[0],mn=+parts[1]-1;
+  const deudaRef=(ST.deudas||[]).find(d=>deudaActivaEn(d,yr,mn)&&d.nombre.toLowerCase().includes(cat.name.toLowerCase().slice(0,5)));
+  document.getElementById('item-deuda-hint').textContent=deudaRef?`Monto sugerido por deuda: ${fmt(deudaRef.monto)}`:'';
+  document.getElementById('modal-item-edit').classList.add('on');
+  setTimeout(()=>document.getElementById('item-monto').focus(),200);
+}
+async function togglePaidFromEdit(){
+  const m=ST.months.find(x=>x.id===_editItemMid);if(!m)return;
+  if(!m.paid)m.paid={};
+  m.paid[_editItemCid]=!m.paid[_editItemCid];
+  cm('modal-item-edit');
+  renderMesData(m);
+  await syncTo('Estado actualizado');
+}
+async function saveItemMonto(){
+  const m=ST.months.find(x=>x.id===_editItemMid);if(!m)return;
+  const v=+document.getElementById('item-monto').value||0;
+  if(!m.cats)m.cats={};
+  m.cats[_editItemCid]=v;
+  cm('modal-item-edit');
+  renderMesData(m);
+  await syncTo('Guardado ✓');
+}
+
 async function markAll(){
   const m=ST.months.find(x=>x.id===selId);if(!m)return;
   if(!m.paid)m.paid={};
@@ -1565,31 +1628,57 @@ async function saveFiniqConfig() {
 function renderDeudasList(){
   if(!ST.deudas)ST.deudas=[];
   const now=new Date();
+  const nowYr=now.getFullYear(),nowMn=now.getMonth();
   const sorted=[...ST.deudas].sort((a,b)=>{
-    const aA=deudaActivaEn(a,now.getFullYear(),now.getMonth());
-    const bA=deudaActivaEn(b,now.getFullYear(),now.getMonth());
+    const aA=deudaActivaEn(a,nowYr,nowMn);
+    const bA=deudaActivaEn(b,nowYr,nowMn);
     return (bA?1:0)-(aA?1:0);
   });
   document.getElementById('deudas-list').innerHTML=!sorted.length
     ?`<div style="padding:14px 15px;font-size:13px;color:var(--text3)">Sin gastos fijos registrados — toca Agregar</div>`
     :sorted.map(d=>{
-      const activa=deudaActivaEn(d,now.getFullYear(),now.getMonth());
-      const fin=d.tipo==='fijo'?'Recurrente':`Hasta ${MN[d.mesF-1]} ${d.yearF}`;
-      return `<div style="display:flex;align-items:center;gap:11px;padding:11px 15px;border-top:1px solid var(--border2);cursor:pointer" onclick="openEditDeuda('${d.id}')">
-        <div style="width:34px;height:34px;border-radius:10px;background:${d.color}18;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-          <i class="ti ti-${d.tipo==='fijo'?'repeat':'credit-card'}" style="color:${d.color};font-size:15px"></i>
-        </div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px">
-            ${d.nombre}
-            ${activa?`<span style="font-size:10px;background:${d.color}18;color:${d.color};padding:2px 7px;border-radius:10px;font-weight:700">Activa</span>`:`<span style="font-size:10px;background:var(--surface2);color:var(--text3);padding:2px 7px;border-radius:10px">Terminada</span>`}
+      const activa=deudaActivaEn(d,nowYr,nowMn);
+      let finLabel,progPct=null,mesesRestantes=null,mesTotales=null;
+      if(d.tipo==='fijo'){
+        finLabel='Recurrente sin fin';
+      } else {
+        finLabel=`Hasta ${MN[d.mesF-1]} ${d.yearF}`;
+        // calcular progreso
+        const startTotal=(d.yearI-2024)*12+(d.mesI-1);
+        const endTotal=(d.yearF-2024)*12+(d.mesF-1);
+        const nowTotal=(nowYr-2024)*12+nowMn;
+        mesTotales=endTotal-startTotal+1;
+        const mesesTranscurridos=Math.max(0,Math.min(nowTotal-startTotal+1,mesTotales));
+        mesesRestantes=Math.max(0,endTotal-nowTotal);
+        progPct=Math.min(100,Math.round(mesesTranscurridos/mesTotales*100));
+      }
+      return `<div onclick="openEditDeuda('${d.id}')" style="padding:13px 15px;border-top:1px solid var(--border2);cursor:pointer">
+        <div style="display:flex;align-items:center;gap:11px;margin-bottom:${d.tipo==='deuda'?'9':'0'}px">
+          <div style="width:34px;height:34px;border-radius:10px;background:${d.color}18;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <i class="ti ti-${d.tipo==='fijo'?'repeat':'credit-card'}" style="color:${d.color};font-size:15px"></i>
           </div>
-          <div style="font-size:11px;color:var(--text3);margin-top:2px">${fin}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px">
+              ${d.nombre}
+              ${activa?`<span style="font-size:10px;background:${d.color}18;color:${d.color};padding:2px 7px;border-radius:10px;font-weight:700">Activa</span>`:`<span style="font-size:10px;background:var(--surface2);color:var(--text3);padding:2px 7px;border-radius:10px">Terminada</span>`}
+            </div>
+            <div style="font-size:11px;color:var(--text3);margin-top:1px">${finLabel}${mesesRestantes!==null&&activa?` · <b style="color:${mesesRestantes<=3?'var(--amber)':'var(--text2)'}">${mesesRestantes} mes${mesesRestantes!==1?'es':''} restante${mesesRestantes!==1?'s':''}</b>`:''}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:15px;font-weight:700;color:${activa?'var(--red)':'var(--text3)'}">-${fmt(d.monto)}</div>
+            <div style="font-size:10px;color:var(--text3)">mensual</div>
+          </div>
         </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div style="font-size:15px;font-weight:700;color:${activa?'var(--red)':'var(--text3)'}">-${fmt(d.monto)}</div>
-          <div style="font-size:10px;color:var(--text3)">mensual</div>
-        </div>
+        ${d.tipo==='deuda'&&mesTotales?`
+        <div style="padding-left:45px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:10px;color:var(--text3)">
+            <span>${MN[d.mesI-1]} ${d.yearI}</span>
+            <span style="font-weight:700;color:${progPct>=100?'var(--green)':'var(--text2)'}">${progPct}%</span>
+            <span>${MN[d.mesF-1]} ${d.yearF}</span>
+          </div>
+          <div class="pbar" style="margin:0"><div class="pbar-f" style="width:${progPct}%;background:${progPct>=100?'var(--green)':d.color}"></div></div>
+          <div style="font-size:10px;color:var(--text3);margin-top:4px">Total pagado aprox: ${fmt(d.monto*Math.min(Math.round((nowYr-d.yearI)*12+(nowMn-(d.mesI-1))),mesTotales))} de ${fmt(d.monto*mesTotales)}</div>
+        </div>`:''}
       </div>`;
     }).join('');
 }
@@ -1647,6 +1736,16 @@ function toggleDeudaTipo(){
 }
 document.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('fd-tipo')?.addEventListener('change',toggleDeudaTipo);
+  // Re-calcular hints de deudas al cambiar mes/año en modal-mes
+  ['f-mes','f-year'].forEach(id=>{
+    document.getElementById(id)?.addEventListener('change',()=>{
+      const mes=+document.getElementById('f-mes').value;
+      const year=+document.getElementById('f-year').value;
+      const mid=year+'-'+String(mes+1).padStart(2,'0');
+      const m=ST.months.find(x=>x.id===mid)||null;
+      fillMesForm(m,mes,year);
+    });
+  });
 });
 async function saveDeuda(){
   const nombre=document.getElementById('fd-nombre').value.trim();if(!nombre)return;
@@ -1832,13 +1931,31 @@ function fillMesForm(m,dm,dy){
   document.getElementById('f-year').innerHTML=[2024,2025,2026,2027,2028,2029,2030].map(y=>`<option value="${y}" ${y===dy?'selected':''}>${y}</option>`).join('');
   document.getElementById('f-sueldo').value=m?m.sueldo||'':'';
   document.getElementById('f-ahorro').value=m?m.ahorro||'':'';
-  document.getElementById('f-cats').innerHTML=ST.categories.map(c=>`
-    <div class="form-row">
-      <label style="display:flex;align-items:center;gap:6px">
-        <div class="cico" style="background:${c.color}18;width:20px;height:20px;border-radius:5px;flex-shrink:0"><i class="ti ${c.icon}" style="color:${c.color};font-size:11px"></i></div>${c.name}
+  // Hint: cuántas deudas activas hay en ese mes
+  const deudasActivas=(ST.deudas||[]).filter(d=>deudaActivaEn(d,dy,dm));
+  const hintEl=document.getElementById('f-cats-hint');
+  if(hintEl)hintEl.textContent=deudasActivas.length?`💳 ${deudasActivas.length} deuda${deudasActivas.length>1?'s':''} activa${deudasActivas.length>1?'s':''} — toca el monto para precargar`:'';
+  // Para cada categoría, buscar si hay deuda activa que la referencie
+  document.getElementById('f-cats').innerHTML=ST.categories.map(c=>{
+    const deudaRef=(ST.deudas||[]).find(d=>
+      deudaActivaEn(d,dy,dm)&&(
+        d.nombre.toLowerCase().includes(c.name.toLowerCase().slice(0,5))||
+        c.name.toLowerCase().includes(d.nombre.toLowerCase().slice(0,5))
+      )
+    );
+    const sugerido=deudaRef?deudaRef.monto:null;
+    const valGuardado=m&&m.cats&&m.cats[c.id]?m.cats[c.id]:'';
+    const placeholder=sugerido?sugerido:'0';
+    return `<div class="form-row">
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="cico" style="background:${c.color}18;width:20px;height:20px;border-radius:5px;flex-shrink:0"><i class="ti ${c.icon}" style="color:${c.color};font-size:11px"></i></div>${c.name}
+        </div>
+        ${sugerido?`<span style="font-size:10px;color:${c.color};font-weight:700;cursor:pointer" onclick="document.getElementById('fcat-${c.id}').value=${sugerido}">💳 ${fmt(sugerido)}</span>`:''}
       </label>
-      <input type="number" id="fcat-${c.id}" placeholder="0" value="${m&&m.cats&&m.cats[c.id]?m.cats[c.id]:''}" min="0">
-    </div>`).join('');
+      <input type="number" id="fcat-${c.id}" placeholder="${placeholder}" value="${valGuardado}" min="0">
+    </div>`;
+  }).join('');
 }
 async function saveMes(){
   const mes=+document.getElementById('f-mes').value,year=+document.getElementById('f-year').value;
@@ -1847,7 +1964,18 @@ async function saveMes(){
   const cats={};ST.categories.forEach(c=>{cats[c.id]=+document.getElementById('fcat-'+c.id).value||0;});
   const id=year+'-'+String(mes+1).padStart(2,'0');
   if(editMesId){const idx=ST.months.findIndex(m=>m.id===editMesId);if(idx>=0)ST.months[idx]={...ST.months[idx],id,mes,year,sueldo,ahorro,cats};}
-  else{if(ST.months.find(m=>m.id===id)){toast('Ese mes ya existe');return;}ST.months.push({id,mes,year,sueldo,ahorro,cats,paid:{}});ST.months.sort((a,b)=>a.year!==b.year?a.year-b.year:a.mes-b.mes);}
+  else{
+    if(ST.months.find(m=>m.id===id)){toast('Ese mes ya existe');return;}
+    // Auto-poblar desde deudas/gastos fijos activos si no se ingresó manualmente
+    (ST.deudas||[]).forEach(d=>{
+      if(!deudaActivaEn(d,year,mes))return;
+      // Buscar categoría cuyo nombre coincida con la deuda
+      const matchCat=ST.categories.find(c=>c.name.toLowerCase().includes(d.nombre.toLowerCase().slice(0,5))||d.nombre.toLowerCase().includes(c.name.toLowerCase().slice(0,5)));
+      if(matchCat&&!(+cats[matchCat.id]>0))cats[matchCat.id]=d.monto;
+    });
+    ST.months.push({id,mes,year,sueldo,ahorro,cats,paid:{}});
+    ST.months.sort((a,b)=>a.year!==b.year?a.year-b.year:a.mes-b.mes);
+  }
   selId=id;cm('modal-mes');
   await syncTo('Mes guardado ✓');
 }
